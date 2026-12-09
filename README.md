@@ -2,6 +2,10 @@
 
 Godot 4 uchun sensorli boshqaruvga mos 2D strategiya o'yini. Qahramonlar va jang maydonlari kod orqali chiziladi; alohida rasm yoki resurs talab qilinmaydi.
 
+## Brauzerda o'ynash va Vercel
+
+Repo ildizidagi index.html — brauzerda ishlaydigan o'yin sahifasi. Vercel loyihasini shu repoga ulab, Framework Preset sifatida Other (yoki None) va Build Command'siz qoldiring. Pushdan keyingi deploy rootdagi index.html faylini ochadi; Godot loyiha fayllari saqlanib qoladi.
+
 ## Ishga tushirish
 
 1. Godot 4.3 yoki yangiroq versiyasini o'rnating.
