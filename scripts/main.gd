@@ -168,7 +168,7 @@ func _draw_map() -> void:
 	_panel(172, 588, 610, 92, Color("#172436"))
 	_label("TANLANGAN", 198, 618, 12, MUTED)
 	_label(LEVELS[selected_level - 1]["name"], 198, 650, 22, WHITE)
-	_label("%s   /   ENEMY: %s" % [LEVELS[selected_level - 1]["place"], LEVELS[selected_level - 1]["enemy"]], 435, 644, 14, MUTED)
+	_label("%s   /   DUSHMAN: %s" % [LEVELS[selected_level - 1]["place"], LEVELS[selected_level - 1]["enemy"]], 435, 644, 14, MUTED)
 
 
 func _draw_shop() -> void:
@@ -198,7 +198,7 @@ func _draw_shop() -> void:
 	_label("Bir martalik mukofot  •  O'yin shu qurilmada saqlanadi", 291, 601, 12, Color("#75869b"))
 	_button("FAOLLASHTIR", 865, 544, 137, 48, Color("#8e67b6"), WHITE, 12)
 	if promo_redeemed:
-		_label("CODE USED", 1011, 574, 12, GREEN)
+		_label("KOD ISHLATILDI", 1011, 574, 12, GREEN)
 
 
 func _draw_battle() -> void:
@@ -209,6 +209,7 @@ func _draw_battle() -> void:
 	for i in range(15):
 		var px := float((i * 139 + 37) % 1280)
 		draw_line(Vector2(px, 454), Vector2(px - 12, 470), Color(0.82, 0.82, 0.68, 0.22), 2)
+	_draw_stage_props()
 	_draw_castle(70, 426, ICE, true)
 	_draw_castle(1122, 426, RED, false)
 	_draw_bar(52, 35, 310, 14, ally_base_hp / _ally_base_max(), ICE)
@@ -219,7 +220,8 @@ func _draw_battle() -> void:
 	_label("DUSHMAN QAL'ASI", 1024, 94, 14, RED)
 	_panel(520, 28, 240, 62, Color("#111c2a", 0.94))
 	_label(info["name"], 640, 55, 14, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	_label("%02d:%02d" % [int(battle_clock) / 60, int(battle_clock) % 60], 640, 77, 16, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var total_seconds := int(battle_clock)
+	_label("%02d:%02d" % [floori(float(total_seconds) / 60.0), total_seconds % 60], 640, 77, 16, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_panel(1100, 126, 128, 48, Color("#111c2a", 0.9))
 	_label("G  %d" % int(battle_gold), 1164, 157, 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	for unit in units:
@@ -314,6 +316,80 @@ func _draw_castle(x: float, y: float, tint: Color, allied: bool) -> void:
 		draw_arc(Vector2(x + 50, y + 101), 71, PI, TAU, 28, Color(0.48, 0.88, 1, 0.7), 4)
 
 
+func _draw_stage_props() -> void:
+	match selected_level:
+		1:
+			for x in [252.0, 390.0, 545.0, 746.0, 906.0, 1038.0]:
+				_draw_tree(x, 455.0, 64.0 + float(int(x) % 3) * 12.0, Color("#527a60"))
+		2:
+			for x in [230.0, 404.0, 575.0, 760.0, 954.0]:
+				draw_arc(Vector2(x, 464), 105, PI + 0.18, TAU - 0.18, 28, Color(0.96, 0.74, 0.46, 0.30), 3)
+			draw_colored_polygon(PackedVector2Array([Vector2(814, 454), Vector2(840, 408), Vector2(866, 454)]), Color("#9d7451"))
+		3:
+			for x in [265.0, 495.0, 810.0, 1010.0]:
+				_draw_crystal(x, 455.0, 60.0, Color("#8ecad8"))
+			draw_line(Vector2(210, 472), Vector2(1060, 472), Color(0.70, 0.91, 1.0, 0.19), 3)
+		4:
+			for x in [234.0, 350.0, 585.0, 774.0, 1020.0]:
+				for j in range(4):
+					var rx := x + float(j) * 9.0
+					draw_line(Vector2(rx, 454), Vector2(rx - 4, 420 + float(j % 2) * 10), Color("#9da96d"), 2)
+			var pond := PackedVector2Array()
+			for point in range(24):
+				var angle := TAU * float(point) / 24.0
+				pond.append(Vector2(880 + cos(angle) * 118, 463 + sin(angle) * 11))
+			draw_colored_polygon(pond, Color(0.39, 0.69, 0.58, 0.28))
+		5:
+			for x in [290.0, 478.0, 700.0, 930.0]:
+				draw_colored_polygon(PackedVector2Array([Vector2(x - 66, 454), Vector2(x - 18, 423), Vector2(x + 22, 454)]), Color("#49383d"))
+				draw_line(Vector2(x - 28, 454), Vector2(x - 8, 438), Color(1.0, 0.46, 0.25, 0.76), 3)
+				draw_line(Vector2(x - 8, 438), Vector2(x + 18, 454), Color(1.0, 0.46, 0.25, 0.76), 3)
+		6:
+			for x in [270.0, 450.0, 845.0, 1010.0]:
+				draw_rect(Rect2(x, 374, 20, 80), Color("#736b93"))
+				draw_rect(Rect2(x - 7, 368, 34, 12), Color("#9489b2"))
+				draw_rect(Rect2(x - 7, 445, 34, 12), Color("#9489b2"))
+				draw_rect(Rect2(x + 6, 391, 8, 24), Color("#39344e"))
+		7:
+			for x in [244.0, 432.0, 696.0, 1002.0]:
+				draw_rect(Rect2(x, 410, 42, 45), Color("#705a51"))
+				draw_rect(Rect2(x - 6, 402, 54, 12), Color("#927666"))
+				draw_colored_polygon(PackedVector2Array([Vector2(x + 10, 409), Vector2(x + 18, 383), Vector2(x + 31, 409)]), Color("#705a51"))
+		8:
+			for x in [286.0, 506.0, 790.0, 996.0]:
+				_draw_crystal(x, 455.0, 54.0, Color("#777ca8"))
+				draw_circle(Vector2(x - 28, 372), 2, Color("#e8d5a1"))
+				draw_circle(Vector2(x + 38, 395), 2, Color("#e8d5a1"))
+		9:
+			for x in [304.0, 506.0, 776.0, 980.0]:
+				draw_arc(Vector2(x, 422), 38, 0.15, 5.8, 24, Color(0.81, 0.61, 1.0, 0.75), 3)
+				draw_arc(Vector2(x, 422), 23, 0.6, 5.1, 24, Color(0.55, 0.42, 0.85, 0.65), 2)
+				draw_circle(Vector2(x, 422), 5, Color("#d4b9ff"))
+
+
+func _draw_tree(x: float, ground_y: float, height: float, tint: Color) -> void:
+	draw_rect(Rect2(x - 5, ground_y - height * 0.35, 10, height * 0.38), Color("#574637"))
+	for i in range(3):
+		var y := ground_y - height + float(i) * height * 0.24
+		var half_width := height * (0.32 - float(i) * 0.055)
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x, y),
+			Vector2(x + half_width, y + height * 0.38),
+			Vector2(x - half_width, y + height * 0.38)
+		]), tint.darkened(float(i) * 0.06))
+
+
+func _draw_crystal(x: float, ground_y: float, height: float, tint: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(x, ground_y - height),
+		Vector2(x + 16, ground_y - height * 0.52),
+		Vector2(x + 10, ground_y),
+		Vector2(x - 12, ground_y),
+		Vector2(x - 17, ground_y - height * 0.48)
+	]), tint)
+	draw_line(Vector2(x, ground_y - height + 4), Vector2(x - 2, ground_y - 5), Color(0.9, 0.96, 1.0, 0.7), 2)
+
+
 func _draw_unit(unit: Dictionary) -> void:
 	var x: float = unit["x"]
 	var y := 452.0
@@ -327,13 +403,14 @@ func _draw_unit(unit: Dictionary) -> void:
 		tint = Color("#bd94ee") if allied else Color("#d47a9a")
 	var scale := 1.35 if kind == "giant" else 1.0
 	var head := 9.0 * scale
+	var stride := sin(battle_clock * 9.0 + x * 0.07) * 4.0
 	draw_circle(Vector2(x, y - 40 * scale), head, Color("#111820"))
 	draw_circle(Vector2(x, y - 40 * scale), head - 2, Color("#dfc9a3"))
 	draw_line(Vector2(x, y - 28 * scale), Vector2(x, y + 2), tint, 6 * scale)
 	draw_line(Vector2(x, y - 20 * scale), Vector2(x + 16 * facing * scale, y - 10 * scale), tint, 4 * scale)
 	draw_line(Vector2(x, y - 19 * scale), Vector2(x - 13 * facing * scale, y - 6 * scale), tint, 4 * scale)
-	draw_line(Vector2(x, y + 2), Vector2(x + 12 * facing * scale, y + 22 * scale), tint, 5 * scale)
-	draw_line(Vector2(x, y + 2), Vector2(x - 10 * facing * scale, y + 22 * scale), tint, 5 * scale)
+	draw_line(Vector2(x, y + 2), Vector2(x + 12 * facing * scale + stride, y + 22 * scale), tint, 5 * scale)
+	draw_line(Vector2(x, y + 2), Vector2(x - 10 * facing * scale - stride, y + 22 * scale), tint, 5 * scale)
 	if kind == "archer":
 		draw_arc(Vector2(x + 18 * facing * scale, y - 16 * scale), 12 * scale, -1.2, 1.2, 16, GOLD, 2)
 	else:
@@ -419,7 +496,7 @@ func _handle_tap(point: Vector2) -> void:
 					if i + 1 <= unlocked_level:
 						selected_level = i + 1
 					else:
-						_show_toast("Win the previous battle to unlock this field.")
+						_show_toast("Bu maydonni ochish uchun avvalgi jangda g'alaba qiling.")
 					return
 			if secret_unlocked and _inside(x, y, 983, 437, 194, 108):
 				selected_level = 9
@@ -537,7 +614,7 @@ func _update_battle(delta: float) -> void:
 
 func _find_target(unit: Dictionary) -> int:
 	var best := -1
-	var nearest := 95.0 if unit["kind"] != "archer" else 220.0
+	var nearest := float(unit["reach"])
 	for i in range(units.size()):
 		var other: Dictionary = units[i]
 		if other["team"] == unit["team"]:
@@ -569,7 +646,7 @@ func _add_unit(team: String, kind: String) -> void:
 func _deploy(kind: String) -> void:
 	var cost := 90 if kind == "sword" else 130 if kind == "archer" else 220
 	if battle_gold < cost:
-		_show_toast("Not enough battle gold.")
+		_show_toast("Jang uchun oltin yetarli emas.")
 		return
 	battle_gold -= cost
 	_add_unit("ally", kind)
@@ -577,7 +654,7 @@ func _deploy(kind: String) -> void:
 
 func _fortify() -> void:
 	if battle_gold < 100.0:
-		_show_toast("Not enough battle gold.")
+		_show_toast("Jang uchun oltin yetarli emas.")
 		return
 	battle_gold -= 100.0
 	ally_base_hp = minf(_ally_base_max(), ally_base_hp + 155.0)
@@ -586,13 +663,13 @@ func _fortify() -> void:
 
 func _speed_up() -> void:
 	if battle_gold < 60.0:
-		_show_toast("Not enough battle gold.")
+		_show_toast("Jang uchun oltin yetarli emas.")
 		return
 	battle_gold -= 60.0
 	for unit in units:
 		if unit["team"] == "ally":
 			unit["speed"] = minf(float(unit["speed"]) * 1.55, 90.0)
-	_show_toast("Your troops surge forward!")
+	_show_toast("Qo'shin tez oldinga yurmoqda!")
 
 
 func _ally_base_max() -> float:
@@ -614,31 +691,31 @@ func _finish_battle(won: bool) -> void:
 func _buy_upgrade(kind: String) -> void:
 	var level: int = int(upgrades[kind])
 	if level >= 5:
-		_show_toast("This upgrade is already at maximum level.")
+		_show_toast("Bu kuchaytirish eng yuqori darajada.")
 		return
 	var cost := 180 + level * 150 if kind == "blade" else 220 + level * 170 if kind == "fort" else 200 + level * 160
 	if gold < cost:
-		_show_toast("Earn more gold from campaign battles.")
+		_show_toast("Oltin olish uchun kampaniya janglarida g'alaba qozoning.")
 		return
 	gold -= cost
 	upgrades[kind] = level + 1
 	_save_progress()
-	_show_toast("Upgrade purchased.")
+	_show_toast("Kuchaytirish xarid qilindi.")
 
 
 func _buy_crystal_cache() -> void:
 	if crystals < 20:
-		_show_toast("You need 20 crystals for the Rift Cache.")
+		_show_toast("Yoriq sandig'i uchun 20 ta kristall kerak.")
 		return
 	crystals -= 20
 	gold += 450
 	_save_progress()
-	_show_toast("Rift Cache opened.  +450 gold")
+	_show_toast("Yoriq sandig'i ochildi.  +450 oltin")
 
 
 func _redeem_promo(code: String = "") -> void:
 	if promo_redeemed:
-		_show_toast("This promo code has already been used.")
+		_show_toast("Bu promo kod avval ishlatilgan.")
 		return
 	if code.strip_edges().to_upper() == "DIYORBEK":
 		secret_unlocked = true
@@ -647,10 +724,10 @@ func _redeem_promo(code: String = "") -> void:
 		crystals += 15
 		selected_level = 9
 		_save_progress()
-		_show_toast("Secret battlefield unlocked!  +300 gold  +15 crystals")
+		_show_toast("Yashirin maydon ochildi!  +300 oltin  +15 kristall")
 		promo_input.clear()
 	else:
-		_show_toast("That promo code was not recognized.")
+		_show_toast("Promo kod topilmadi.")
 
 
 func _show_toast(message: String) -> void:
