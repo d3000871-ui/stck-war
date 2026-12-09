@@ -1,0 +1,20 @@
+# Temir Legionlar: Diyorbek jangi
+
+Godot 4 uchun sensorli boshqaruvga mos 2D strategiya o'yini. Qahramonlar va jang maydonlari kod orqali chiziladi; alohida rasm yoki resurs talab qilinmaydi.
+
+## Ishga tushirish
+
+1. Godot 4.3 yoki yangiroq versiyasini o'rnating.
+2. Ushbu papkani Godot'da ochib, Main.tscn sahnasini ishga tushiring.
+3. **Kampaniya** bo'limida ochiq jang maydonini tanlab, jangni boshlang.
+4. Qilichboz, kamonchi va bahodirlarni maydonga chiqaring. Qal'ani mustahkamlash yoki qo'shinga tezlik berish buyruqlaridan foydalaning.
+5. Jangda oltin va kristall to'plab, do'kondan kuchaytirishlar xarid qiling.
+6. Do'kondagi promo-kod maydoniga **Diyorbek** deb yozing. Kod yashirin jang maydonini ochib, bir martalik mukofot beradi.
+
+## Kampaniya va saqlash
+
+Sakkizta rang-barang jang maydoni bor; g'alabalar keyingi bosqichlarni ochadi. Promo-kod bilan to'qqizinchi maxfiy maydon ochiladi. Oltin, kristall, ochilgan bosqichlar, g'alabalar, xaridlar va kod holati qurilmadagi saqlash fayliga yoziladi.
+
+## Android uchun eksport
+
+Godot'da **Project > Export** bo'limini ochib, Android eksport andozasini o'rnating va Android presetini qo'shing. So'ng Android SDK/JDK yo'llarini Editor Settings'da belgilang va APK yoki AAB eksport qiling. Loyiha gorizontal ekran va GL Compatibility render rejimiga sozlangan.
