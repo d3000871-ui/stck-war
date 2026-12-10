@@ -13,7 +13,7 @@ Repo ildizidagi index.html — brauzerda ishlaydigan o'yin sahifasi. Vercel loyi
 3. **Kampaniya** bo'limida ochiq jang maydonini tanlab, jangni boshlang.
 4. Qilichboz, kamonchi va bahodirlarni maydonga chiqaring. Qal'ani mustahkamlash yoki qo'shinga tezlik berish buyruqlaridan foydalaning.
 5. Jangda oltin va kristall to'plab, do'kondan kuchaytirishlar xarid qiling.
-6. Do'kondagi promo-kod maydoniga **Diyorbek** deb yozing. Kod yashirin jang maydonini ochib, bir martalik mukofot beradi.
+6. Do'kondagi promo-kod maydoniga **Diyorbek** deb yozing. Kod istalgancha ishlaydi: har safar darajani 10 taga oshiradi, mukofot beradi, barcha bosqichlar va maxfiy maydonni ochadi, oltinni cheksiz qiladi.
 
 ## Kampaniya va saqlash
 
@@ -22,3 +22,7 @@ Sakkizta rang-barang jang maydoni bor; g'alabalar keyingi bosqichlarni ochadi. P
 ## Android uchun eksport
 
 Godot'da **Project > Export** bo'limini ochib, Android eksport andozasini o'rnating va Android presetini qo'shing. So'ng Android SDK/JDK yo'llarini Editor Settings'da belgilang va APK yoki AAB eksport qiling. Loyiha gorizontal ekran va GL Compatibility render rejimiga sozlangan.
+
+## Android Studio APK
+
+`android-app` papkasini Android Studio'da oching. Bu loyiha o'yinning brauzer nusxasini to'liq ekranli, gorizontal Android ilovasi sifatida ishga tushiradi. APK Android Studio'da **Build > Build APK(s)** orqali, yoki `powershell -ExecutionPolicy Bypass -File .\build-apk.ps1` bilan yaratiladi. Tayyor sinov APKsi loyiha papkasining yoniga chiqadi.

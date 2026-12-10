@@ -12,13 +12,16 @@ const WHITE := Color("#f4f6f8")
 const RED := Color("#ec6d68")
 const GREEN := Color("#7bdaa2")
 
-var state := "menu"
+var state := "loading"
 var gold := 650
 var crystals := 35
 var unlocked_level := 1
 var wins := 0
+var player_level := 1
 var secret_unlocked := false
 var promo_redeemed := false
+var infinite_gold := false
+var loading_time := 0.0
 var upgrades := {"blade": 0, "fort": 0, "income": 0}
 var selected_level := 1
 var battle_gold := 520.0
@@ -54,7 +57,7 @@ func _ready() -> void:
 	promo_input.name = "PromoInput"
 	promo_input.placeholder_text = "PROMO KODNI KIRITING"
 	promo_input.max_length = 32
-	promo_input.position = Vector2(375, 544)
+	promo_input.position = Vector2(375, 552)
 	promo_input.size = Vector2(480, 48)
 	promo_input.add_theme_font_size_override("font_size", 18)
 	promo_input.add_theme_color_override("font_color", WHITE)
@@ -76,6 +79,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if state == "loading":
+		loading_time += delta
+		if loading_time >= 1.25:
+			state = "menu"
 	if toast_time > 0.0:
 		toast_time -= delta
 	if state == "battle" and not paused:
@@ -86,6 +93,8 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	_draw_backdrop()
 	match state:
+		"loading":
+			_draw_loading()
 		"menu":
 			_draw_menu()
 		"map":
@@ -99,6 +108,20 @@ func _draw() -> void:
 	if toast_time > 0.0:
 		_panel(375, 30, 530, 54, Color("#172436"))
 		_label(toast, 640, 65, 18, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _draw_loading() -> void:
+	_panel(410, 214, 460, 286, Color("#172436"))
+	_panel(506, 242, 268, 120, Color("#101a28"))
+	var center := Vector2(640, 301)
+	draw_circle(center, 42, Color("#25384d"))
+	draw_arc(center, 49, loading_time * 4.0, loading_time * 4.0 + 4.25, 44, GOLD, 5)
+	draw_line(center + Vector2(-13, 14), center + Vector2(13, -22), ICE, 5)
+	draw_line(center + Vector2(-21, -8), center + Vector2(20, -8), ICE, 3)
+	_label("O'YIN YUKLANMOQDA", 640, 407, 22, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("Qo'shin saf tortmoqda...", 640, 435, 14, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	_panel(500, 458, 280, 8, Color("#0e1723"))
+	_panel(500, 458, 280.0 * clampf(loading_time / 1.25, 0.0, 1.0), 8, ICE)
 
 
 func _draw_backdrop() -> void:
@@ -174,7 +197,7 @@ func _draw_map() -> void:
 func _draw_shop() -> void:
 	_draw_header("DO'KON", "Qo'shinlaringizni kuchaytiring")
 	_draw_wallet(930, 38)
-	_button("BACK", 48, 42, 110, 50, Color("#253549"), WHITE, 15)
+	_button("ORTGA", 48, 42, 110, 50, Color("#253549"), WHITE, 15)
 	var cards := [
 		{"key": "blade", "name": "PO'LAT QILICHLAR", "desc": "Zarar +20%", "icon": "01", "color": Color("#a7644f"), "cost": 180 + int(upgrades["blade"]) * 150, "currency": "G"},
 		{"key": "fort", "name": "TOSH QAL'A", "desc": "Qal'a salomatligi +120", "icon": "02", "color": Color("#587b91"), "cost": 220 + int(upgrades["fort"]) * 170, "currency": "G"},
@@ -188,17 +211,17 @@ func _draw_shop() -> void:
 		_draw_badge(x + 25, 248, card["color"], true)
 		_label(card["icon"], x + 25, 253, 15, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 		_label(card["name"], x + 66, 254, 17, WHITE)
-		_label(card["desc"], x + 26, 312, 14, MUTED)
-		var progress_text := "QAYTA OLISH MUMKIN" if card["key"] == "crystal" else "DARAJA  %d / 5" % int(upgrades[card["key"]])
+		var description: String = "Oltin allaqachon cheksiz." if card["key"] == "crystal" and infinite_gold else card["desc"]
+		_label(description, x + 26, 312, 14, MUTED)
+		var progress_text := "OLTIN CHEKSIZ" if card["key"] == "crystal" and infinite_gold else "QAYTA OLISH MUMKIN" if card["key"] == "crystal" else "DARAJA  %d / 5" % int(upgrades[card["key"]])
 		_label(progress_text, x + 26, 354, 13, GOLD)
-		_button("OLISH  •  %d %s" % [int(card["cost"]), card["currency"]], x + 15, 388, 230, 46, Color("#31485e"), WHITE, 14)
+		var purchase_text := "OLTIN CHEKSIZ" if card["key"] == "crystal" and infinite_gold else "YANGILASH  •  BEPUL" if infinite_gold else "OLISH  •  %d %s" % [int(card["cost"]), card["currency"]]
+		_button(purchase_text, x + 15, 388, 230, 46, Color("#31485e"), WHITE, 14)
 	_panel(257, 482, 766, 142, Color("#1b293b"))
 	_label("PROMO KOD", 291, 515, 13, GOLD)
-	_label("Kod maxsus jang maydonini ochadi.", 291, 539, 14, MUTED)
-	_label("Bir martalik mukofot  •  O'yin shu qurilmada saqlanadi", 291, 601, 12, Color("#75869b"))
-	_button("FAOLLASHTIR", 865, 544, 137, 48, Color("#8e67b6"), WHITE, 12)
-	if promo_redeemed:
-		_label("KOD ISHLATILDI", 1011, 574, 12, GREEN)
+	_label("Har safar +10 daraja  •  Barcha maydonlar  •  Cheksiz oltin", 291, 539, 14, MUTED)
+	_label("Kod istalgancha ishlaydi  •  Har kirishda mukofot beriladi", 291, 601, 12, Color("#75869b"))
+	_button("QAYTA ISHLATISH" if promo_redeemed else "FAOLLASHTIR", 865, 552, 137, 48, Color("#8e67b6"), WHITE, 12)
 
 
 func _draw_battle() -> void:
@@ -223,7 +246,7 @@ func _draw_battle() -> void:
 	var total_seconds := int(battle_clock)
 	_label("%02d:%02d" % [floori(float(total_seconds) / 60.0), total_seconds % 60], 640, 77, 16, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	_panel(1100, 126, 128, 48, Color("#111c2a", 0.9))
-	_label("G  %d" % int(battle_gold), 1164, 157, 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	_label("G  %s" % ("∞" if infinite_gold else str(int(battle_gold))), 1164, 157, 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
 	for unit in units:
 		_draw_unit(unit)
 	_draw_battle_controls()
@@ -277,9 +300,10 @@ func _draw_header(title: String, subtitle: String) -> void:
 
 
 func _draw_wallet(x: float, y: float) -> void:
-	_panel(x, y, 290, 54, Color("#172436"))
-	_label("G  %d" % gold, x + 28, y + 34, 19, GOLD)
-	_label("CR  %d" % crystals, x + 162, y + 34, 18, ICE)
+	_panel(x, y, 330, 54, Color("#172436"))
+	_label("G  %s" % ("∞" if infinite_gold else str(gold)), x + 20, y + 34, 17, GOLD)
+	_label("CR  %d" % crystals, x + 126, y + 34, 16, ICE)
+	_label("LV  %d" % player_level, x + 246, y + 34, 16, WHITE)
 
 
 func _draw_badge(x: float, y: float, tint: Color, active: bool) -> void:
@@ -504,7 +528,7 @@ func _handle_tap(point: Vector2) -> void:
 		if _inside(x, y, 48, 42, 110, 50):
 			state = "menu"
 			promo_input.hide()
-		elif _inside(x, y, 872, 544, 126, 48):
+		elif _inside(x, y, 865, 552, 137, 48):
 			_redeem_promo(promo_input.text)
 		else:
 			var keys := ["blade", "fort", "income", "crystal"]
@@ -552,7 +576,7 @@ func _inside(px: float, py: float, x: float, y: float, width: float, height: flo
 
 func _start_battle() -> void:
 	units.clear()
-	battle_gold = 520.0 + float(upgrades["income"]) * 60.0
+	battle_gold = 999999999.0 if infinite_gold else 520.0 + float(upgrades["income"]) * 60.0
 	ally_base_hp = 700.0 + float(upgrades["fort"]) * 120.0
 	enemy_base_max = 700.0 + float(selected_level - 1) * 125.0 + (380.0 if selected_level == 9 else 0.0)
 	enemy_base_hp = enemy_base_max
@@ -585,7 +609,7 @@ func _update_battle(delta: float) -> void:
 		if target_index >= 0:
 			var target: Dictionary = units[target_index]
 			if float(unit["cooldown"]) <= 0.0:
-				var strength := 19.0 + float(upgrades["blade"]) * 4.0
+				var strength := 19.0 + float(upgrades["blade"]) * 4.0 + float(player_level - 1) * 2.0
 				if unit["kind"] == "giant":
 					strength *= 2.1
 				if unit["kind"] == "archer":
@@ -645,27 +669,30 @@ func _add_unit(team: String, kind: String) -> void:
 
 func _deploy(kind: String) -> void:
 	var cost := 90 if kind == "sword" else 130 if kind == "archer" else 220
-	if battle_gold < cost:
+	if not infinite_gold and battle_gold < cost:
 		_show_toast("Jang uchun oltin yetarli emas.")
 		return
-	battle_gold -= cost
+	if not infinite_gold:
+		battle_gold -= cost
 	_add_unit("ally", kind)
 
 
 func _fortify() -> void:
-	if battle_gold < 100.0:
+	if not infinite_gold and battle_gold < 100.0:
 		_show_toast("Jang uchun oltin yetarli emas.")
 		return
-	battle_gold -= 100.0
+	if not infinite_gold:
+		battle_gold -= 100.0
 	ally_base_hp = minf(_ally_base_max(), ally_base_hp + 155.0)
 	shield_time = 5.0
 
 
 func _speed_up() -> void:
-	if battle_gold < 60.0:
+	if not infinite_gold and battle_gold < 60.0:
 		_show_toast("Jang uchun oltin yetarli emas.")
 		return
-	battle_gold -= 60.0
+	if not infinite_gold:
+		battle_gold -= 60.0
 	for unit in units:
 		if unit["team"] == "ally":
 			unit["speed"] = minf(float(unit["speed"]) * 1.55, 90.0)
@@ -682,6 +709,7 @@ func _finish_battle(won: bool) -> void:
 		gold += 250 + selected_level * 75
 		crystals += 5 + int(selected_level / 3)
 		wins += 1
+		player_level = mini(50, player_level + 1)
 		if selected_level < 8:
 			unlocked_level = maxi(unlocked_level, selected_level + 1)
 	_save_progress()
@@ -694,16 +722,20 @@ func _buy_upgrade(kind: String) -> void:
 		_show_toast("Bu kuchaytirish eng yuqori darajada.")
 		return
 	var cost := 180 + level * 150 if kind == "blade" else 220 + level * 170 if kind == "fort" else 200 + level * 160
-	if gold < cost:
+	if not infinite_gold and gold < cost:
 		_show_toast("Oltin olish uchun kampaniya janglarida g'alaba qozoning.")
 		return
-	gold -= cost
+	if not infinite_gold:
+		gold -= cost
 	upgrades[kind] = level + 1
 	_save_progress()
 	_show_toast("Kuchaytirish xarid qilindi.")
 
 
 func _buy_crystal_cache() -> void:
+	if infinite_gold:
+		_show_toast("Oltin allaqachon cheksiz.")
+		return
 	if crystals < 20:
 		_show_toast("Yoriq sandig'i uchun 20 ta kristall kerak.")
 		return
@@ -714,17 +746,20 @@ func _buy_crystal_cache() -> void:
 
 
 func _redeem_promo(code: String = "") -> void:
-	if promo_redeemed:
-		_show_toast("Bu promo kod avval ishlatilgan.")
-		return
 	if code.strip_edges().to_upper() == "DIYORBEK":
 		secret_unlocked = true
 		promo_redeemed = true
+		infinite_gold = true
+		player_level += 10
+		unlocked_level = 8
+		upgrades["blade"] = maxi(int(upgrades["blade"]), 2)
+		upgrades["fort"] = maxi(int(upgrades["fort"]), 2)
+		upgrades["income"] = maxi(int(upgrades["income"]), 2)
 		gold += 300
 		crystals += 15
 		selected_level = 9
 		_save_progress()
-		_show_toast("Yashirin maydon ochildi!  +300 oltin  +15 kristall")
+		_show_toast("Daraja +10! Barcha maydonlar ochildi. Oltin cheksiz!")
 		promo_input.clear()
 	else:
 		_show_toast("Promo kod topilmadi.")
@@ -747,10 +782,20 @@ func _load_progress() -> void:
 	wins = int(parsed.get("wins", wins))
 	secret_unlocked = bool(parsed.get("secret_unlocked", secret_unlocked))
 	promo_redeemed = bool(parsed.get("promo_redeemed", promo_redeemed))
+	player_level = int(parsed.get("player_level", player_level))
+	infinite_gold = bool(parsed.get("infinite_gold", infinite_gold))
 	var saved_upgrades = parsed.get("upgrades", {})
 	if typeof(saved_upgrades) == TYPE_DICTIONARY:
 		for key in upgrades.keys():
 			upgrades[key] = int(saved_upgrades.get(key, 0))
+	if promo_redeemed and not infinite_gold:
+		infinite_gold = true
+		player_level = maxi(player_level, 11)
+		unlocked_level = maxi(unlocked_level, 8)
+		upgrades["blade"] = maxi(int(upgrades["blade"]), 2)
+		upgrades["fort"] = maxi(int(upgrades["fort"]), 2)
+		upgrades["income"] = maxi(int(upgrades["income"]), 2)
+		_save_progress()
 
 
 func _save_progress() -> void:
@@ -759,8 +804,10 @@ func _save_progress() -> void:
 		"crystals": crystals,
 		"unlocked_level": unlocked_level,
 		"wins": wins,
+		"player_level": player_level,
 		"secret_unlocked": secret_unlocked,
 		"promo_redeemed": promo_redeemed,
+		"infinite_gold": infinite_gold,
 		"upgrades": upgrades
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)

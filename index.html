@@ -64,6 +64,7 @@
     }
     .wallet-item.gold { color: var(--gold); }
     .wallet-item.crystal { color: var(--cyan); }
+    .wallet-item.level { color: var(--violet); }
     #view { min-height: 580px; padding-top: 25px; }
     .panel {
       border: 1px solid rgba(171,194,218,.14); border-radius: 20px;
@@ -209,6 +210,26 @@
       font-size: 13px; font-weight: 750; text-align: center; transition: .2s ease;
     }
     .toast.show { transform: translate(-50%,0); opacity: 1; }
+    .load-screen {
+      position: fixed; z-index: 50; inset: 0; display: grid; place-items: center;
+      background: radial-gradient(ellipse at 50% 44%, #243c50, #101722 62%);
+      transition: opacity .45s ease, visibility .45s ease;
+    }
+    .load-screen.done { opacity: 0; visibility: hidden; pointer-events: none; }
+    .load-card { width: min(380px, calc(100% - 40px)); text-align: center; }
+    .load-emblem {
+      width: 86px; height: 86px; margin: 0 auto 23px; display: grid; place-items: center;
+      border: 2px solid rgba(244,189,85,.72); border-radius: 26px;
+      color: var(--gold); background: rgba(21,33,48,.9); font-size: 36px; font-weight: 950;
+      box-shadow: 0 0 0 10px rgba(244,189,85,.06), 0 0 55px rgba(244,189,85,.19);
+      animation: load-turn 1.8s ease-in-out infinite;
+    }
+    .load-title { font-size: 12px; font-weight: 950; letter-spacing: .2em; }
+    .load-sub { margin-top: 7px; color: var(--muted); font-size: 13px; }
+    .load-track { height: 6px; overflow: hidden; margin: 22px auto 0; border-radius: 99px; background: #26364a; }
+    .load-track span { display: block; width: 38%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--cyan), var(--gold)); animation: load-fill 1.2s ease-in-out infinite; }
+    @keyframes load-turn { 0%,100% { transform: rotate(-8deg) scale(.96); } 50% { transform: rotate(8deg) scale(1.04); } }
+    @keyframes load-fill { 0% { transform: translateX(-110%); } 100% { transform: translateX(370%); } }
     .foot { display: flex; justify-content: space-between; gap: 15px; color: #77879b; font-size: 11px; padding: 18px 5px 0; }
     .empty-hint { color: var(--muted); }
     @media (max-width: 980px) {
@@ -279,12 +300,16 @@
       <div class="wallet" aria-label="Valyutalar">
         <div class="wallet-item gold">● <span id="goldValue">650</span> oltin</div>
         <div class="wallet-item crystal">◆ <span id="crystalValue">35</span> kristall</div>
+        <div class="wallet-item level">LV <span id="levelValue">1</span></div>
       </div>
     </header>
     <main id="view" aria-live="polite"></main>
     <footer class="foot"><span>Temir Legionlar · Godot loyiha + brauzer o‘yini</span><span>O‘yin jarayoni shu qurilmada saqlanadi</span></footer>
   </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="loadScreen" class="load-screen" aria-label="O‘yin yuklanmoqda">
+    <div class="load-card"><div class="load-emblem">T</div><div class="load-title">O‘YIN YUKLANMOQDA</div><div class="load-sub">Qo‘shin saf tortmoqda...</div><div class="load-track"><span></span></div></div>
+  </div>
   <script>
     (function () {
       "use strict";
@@ -301,8 +326,8 @@
         { name: "DIYORBEK YORIG‘I", place: "Maxfiy jang maydoni", enemy: "Yoriq posboni", sky: "#684f8c", ground: "#4c3b70", tint: "#c59aed", secret: true }
       ];
       const DEFAULT_PROFILE = {
-        gold: 650, crystals: 35, unlocked: 1, wins: 0,
-        secret: false, promo: false,
+        gold: 650, crystals: 35, unlocked: 1, wins: 0, level: 1,
+        secret: false, promo: false, infiniteGold: false,
         upgrades: { blade: 0, fort: 0, income: 0 }
       };
       let profile = loadProfile();
@@ -319,10 +344,21 @@
         try {
           const saved = JSON.parse(localStorage.getItem("temirLegionlarSave") || "null");
           if (!saved || typeof saved !== "object") return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
-          return {
+          const profile = {
             ...DEFAULT_PROFILE, ...saved,
             upgrades: { ...DEFAULT_PROFILE.upgrades, ...(saved.upgrades || {}) }
           };
+          if (profile.promo && !profile.infiniteGold) {
+            profile.infiniteGold = true;
+            profile.secret = true;
+            profile.level = Math.max(11, profile.level || 1);
+            profile.unlocked = 8;
+            profile.upgrades.blade = Math.max(2, profile.upgrades.blade);
+            profile.upgrades.fort = Math.max(2, profile.upgrades.fort);
+            profile.upgrades.income = Math.max(2, profile.upgrades.income);
+            try { localStorage.setItem("temirLegionlarSave", JSON.stringify(profile)); } catch (error) {}
+          }
+          return profile;
         } catch (error) {
           return JSON.parse(JSON.stringify(DEFAULT_PROFILE));
         }
@@ -337,8 +373,10 @@
       function updateWallet() {
         const gold = document.getElementById("goldValue");
         const crystals = document.getElementById("crystalValue");
-        if (gold) gold.textContent = profile.gold.toLocaleString("uz-UZ");
+        const level = document.getElementById("levelValue");
+        if (gold) gold.textContent = profile.infiniteGold ? "∞" : profile.gold.toLocaleString("uz-UZ");
         if (crystals) crystals.textContent = profile.crystals.toLocaleString("uz-UZ");
+        if (level) level.textContent = profile.level;
       }
 
       function showToast(message) {
@@ -372,7 +410,7 @@
           '<div class="hero-actions">' +
           button("homeCampaign", "Kampaniyani boshlash", "primary") +
           button("homeShop", "Do‘konga o‘tish", "outline") +
-          '</div><div class="hero-stats"><div><b>8 + 1</b>jang maydoni</div><div><b>3</b>jangchi turi</div><div><b>' + profile.wins + '</b>g‘alaba</div></div></div></section>' +
+          '</div><div class="hero-stats"><div><b>8 + 1</b>jang maydoni</div><div><b>' + profile.level + '</b>daraja</div><div><b>' + profile.wins + '</b>g‘alaba</div></div></div></section>' +
           '<section class="unit-cards">' +
           '<article class="panel" style="padding:17px"><strong>Qilichboz</strong><p class="empty-hint">Arzon va oldingi safda kuchli.</p></article>' +
           '<article class="panel" style="padding:17px"><strong>Kamonchi</strong><p class="empty-hint">Uzoqdan hujum qiladi.</p></article>' +
@@ -416,7 +454,7 @@
           { key: "blade", icon: "Q", tint: "#ab6a54", name: "Po‘lat qilichlar", desc: "Jangchilarning zarari oshadi." },
           { key: "fort", icon: "Q", tint: "#557f99", name: "Tosh qal’a", desc: "Qal’a salomatligi har jangda +120." },
           { key: "income", icon: "O", tint: "#b78a45", name: "Urush xazinasi", desc: "Jang paytida oltin tezroq yig‘iladi." },
-          { key: "crystal", icon: "Y", tint: "#9970ca", name: "Yoriq sandig‘i", desc: "20 kristallni 450 oltinga almashtir." }
+          { key: "crystal", icon: "Y", tint: "#9970ca", name: "Yoriq sandig‘i", desc: profile.infiniteGold ? "Oltin allaqachon cheksiz." : "20 kristallni 450 oltinga almashtir." }
         ];
         let cardsHtml = "";
         cards.forEach(function (item) {
@@ -424,19 +462,19 @@
           const level = profile.upgrades[item.key] || 0;
           const maxed = !isCache && level >= 5;
           const cost = isCache ? 20 : shopCost(item.key);
-          const currency = isCache ? "kristall" : "oltin";
+          const actionLabel = maxed ? "ENG YUQORI DARAJA" : isCache && profile.infiniteGold ? "OLTIN CHEKSIZ" : isCache ? "OLISH · " + cost + " kristall" : profile.infiniteGold ? "YANGILASH · BEPUL" : "YANGILASH · " + cost + " oltin";
           cardsHtml += '<article class="shop-card panel" style="--tint:' + item.tint + '">' +
             '<div class="shop-icon">' + item.icon + '</div><h3>' + item.name + '</h3><p>' + item.desc + '</p>' +
-            '<div class="shop-level">' + (isCache ? "CHEKSIZ TAKLIF" : "DARAJA · " + level + " / 5") + '</div>' +
-            button("buy-" + item.key, maxed ? "ENG YUQORI DARAJA" : (isCache ? "OLISH · " : "YANGILASH · ") + cost + " " + currency, maxed ? "outline small wide" : "outline small wide") +
+            '<div class="shop-level">' + (isCache ? (profile.infiniteGold ? "OLTIN CHEKSIZ" : "CHEKSIZ TAKLIF") : "DARAJA · " + level + " / 5") + '</div>' +
+            button("buy-" + item.key, actionLabel, "outline small wide") +
             '</article>';
         });
         return '<button type="button" class="btn outline small back" id="backHome">← Bosh sahifa</button>' +
           '<div class="section-head"><div><h2>Jangchi do‘koni</h2><p>Oltin bilan qo‘shinni kuchaytiring, kristallni foydali sarflang.</p></div></div>' +
           '<div class="shop-grid">' + cardsHtml + '</div>' +
-          '<section class="promo-panel panel"><div class="promo-copy"><h3>PROMO KOD</h3><p>Diyorbek kodini kiriting — maxfiy maydon va mukofot ochiladi.</p></div>' +
+          '<section class="promo-panel panel"><div class="promo-copy"><h3>PROMO KOD</h3><p>Har safar +10 daraja, barcha maydonlar va cheksiz oltin. Istalgancha kiriting.</p></div>' +
           '<input id="promoInput" class="promo-input" maxlength="32" autocomplete="off" placeholder="PROMO KODNI KIRITING" aria-label="Promo kod">' +
-          button("redeemCode", profile.promo ? "KOD ISHLATILDI" : "Faollashtirish", "violet small") + '</section>';
+          button("redeemCode", profile.promo ? "Qayta ishlatish" : "Faollashtirish", "violet small") + '</section>';
       }
 
       function renderBattle() {
@@ -466,7 +504,7 @@
           '<div class="eyebrow">' + FIELDS[selectedLevel - 1].name + '</div><h2>' + (won ? "G‘ALABA!" : "MAG‘LUBIYAT") + '</h2>' +
           '<p>' + (won ? "Qo‘shiningiz chegarani himoya qildi." : "Qayta tayyorlaning va jangga qayting.") + '</p>' +
           (won ? '<p class="reward">+' + earnedGold + ' oltin · +' + earnedCrystals + ' kristall</p>' : "") +
-          '<p>Jami g‘alaba: ' + profile.wins + '</p><div class="result-actions">' +
+          '<p>Jami g‘alaba: ' + profile.wins + ' · Daraja: ' + profile.level + '</p><div class="result-actions">' +
           button("resultMap", "Xaritaga qaytish", "outline") + button("playAgain", "Qayta jang", "teal") + '</div></section>';
       }
 
@@ -522,6 +560,7 @@
 
       function buyUpgrade(kind) {
         if (kind === "crystal") {
+          if (profile.infiniteGold) return showToast("Oltin allaqachon cheksiz. Kristallarni tejang.");
           if (profile.crystals < 20) return showToast("Yoriq sandig‘i uchun 20 ta kristall kerak.");
           profile.crystals -= 20;
           profile.gold += 450;
@@ -533,8 +572,8 @@
         const level = profile.upgrades[kind] || 0;
         if (level >= 5) return showToast("Bu kuchaytirish eng yuqori darajada.");
         const cost = shopCost(kind);
-        if (profile.gold < cost) return showToast("Oltin yetarli emas. Kampaniyada jang qiling.");
-        profile.gold -= cost;
+        if (!profile.infiniteGold && profile.gold < cost) return showToast("Oltin yetarli emas. Kampaniyada jang qiling.");
+        if (!profile.infiniteGold) profile.gold -= cost;
         profile.upgrades[kind] = level + 1;
         saveProfile();
         showToast("Kuchaytirish sotib olindi.");
@@ -542,18 +581,23 @@
       }
 
       function redeemPromo() {
-        if (profile.promo) return showToast("Promo kod avval ishlatilgan.");
         const field = document.getElementById("promoInput");
         const code = field ? field.value.trim().toUpperCase() : "";
         if (code !== "DIYORBEK") return showToast("Promo kod noto‘g‘ri.");
         profile.promo = true;
         profile.secret = true;
+        profile.infiniteGold = true;
+        profile.level += 10;
+        profile.unlocked = 8;
+        profile.upgrades.blade = Math.max(2, profile.upgrades.blade);
+        profile.upgrades.fort = Math.max(2, profile.upgrades.fort);
+        profile.upgrades.income = Math.max(2, profile.upgrades.income);
         profile.gold += 300;
         profile.crystals += 15;
         selectedLevel = 9;
         saveProfile();
         render();
-        showToast("Maxfiy maydon ochildi! +300 oltin, +15 kristall.");
+        showToast("Yana +10 daraja! Kod istalgancha ishlaydi, oltin cheksiz!");
       }
 
       function startBattle() {
@@ -561,7 +605,7 @@
         const maxAlly = 700 + profile.upgrades.fort * 120;
         const maxEnemy = 700 + Math.max(0, level - 1) * 125 + (level === 9 ? 380 : 0);
         battle = {
-          units: [], effects: [], gold: 520 + profile.upgrades.income * 60,
+          units: [], effects: [], gold: profile.infiniteGold ? 999999999 : 520 + profile.upgrades.income * 60,
           allyHp: maxAlly, allyMax: maxAlly, enemyHp: maxEnemy, enemyMax: maxEnemy,
           spawnClock: 1.8, time: 0, shieldTime: 0, speedTime: 0, paused: false, outcome: null
         };
@@ -591,23 +635,23 @@
 
       function deploy(kind) {
         const price = kind === "sword" ? 90 : kind === "archer" ? 130 : 220;
-        if (battle.gold < price) return showToast("Jang uchun oltin yetarli emas.");
-        battle.gold -= price;
+        if (!profile.infiniteGold && battle.gold < price) return showToast("Jang uchun oltin yetarli emas.");
+        if (!profile.infiniteGold) battle.gold -= price;
         addUnit("ally", kind);
         refreshHud();
       }
 
       function fortify() {
-        if (battle.gold < 100) return showToast("Jang uchun oltin yetarli emas.");
-        battle.gold -= 100;
+        if (!profile.infiniteGold && battle.gold < 100) return showToast("Jang uchun oltin yetarli emas.");
+        if (!profile.infiniteGold) battle.gold -= 100;
         battle.allyHp = Math.min(battle.allyMax, battle.allyHp + 155);
         battle.shieldTime = 5;
         refreshHud();
       }
 
       function speedUp() {
-        if (battle.gold < 60) return showToast("Jang uchun oltin yetarli emas.");
-        battle.gold -= 60;
+        if (!profile.infiniteGold && battle.gold < 60) return showToast("Jang uchun oltin yetarli emas.");
+        if (!profile.infiniteGold) battle.gold -= 60;
         battle.speedTime = 8;
         battle.units.forEach(function (unit) {
           if (unit.team === "ally") unit.speed = Math.min(unit.baseSpeed * 1.55, 90);
@@ -650,7 +694,7 @@
           const target = closestTarget(unit);
           if (target) {
             if (unit.cooldown <= 0) {
-              let damage = 19 + profile.upgrades.blade * 4;
+              let damage = 19 + profile.upgrades.blade * 4 + (profile.level - 1) * 2;
               if (unit.kind === "giant") damage *= 2.1;
               if (unit.kind === "archer") damage *= .8;
               target.hp -= damage;
@@ -688,6 +732,7 @@
           profile.gold += 250 + selectedLevel * 75;
           profile.crystals += 5 + Math.floor(selectedLevel / 3);
           profile.wins += 1;
+          profile.level = Math.min(50, profile.level + 1);
           if (selectedLevel < 8) profile.unlocked = Math.max(profile.unlocked, selectedLevel + 1);
         }
         saveProfile();
@@ -697,7 +742,7 @@
 
       function refreshHud() {
         const gold = document.getElementById("battleGoldValue");
-        if (gold) gold.textContent = Math.floor(battle.gold).toLocaleString("uz-UZ");
+        if (gold) gold.textContent = profile.infiniteGold ? "∞" : Math.floor(battle.gold).toLocaleString("uz-UZ");
         if (!battle) return;
         const allyPercent = Math.max(0, Math.min(100, battle.allyHp / battle.allyMax * 100));
         const enemyPercent = Math.max(0, Math.min(100, battle.enemyHp / battle.enemyMax * 100));
@@ -881,6 +926,10 @@
 
       render();
       window.requestAnimationFrame(frame);
+      window.setTimeout(function () {
+        const loader = document.getElementById("loadScreen");
+        if (loader) loader.classList.add("done");
+      }, 1250);
     })();
   </script>
 </body>
