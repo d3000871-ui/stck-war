@@ -73,6 +73,7 @@ public final class MainActivity extends Activity {
         if (path.endsWith(".json")) return "application/json";
         if (path.endsWith(".svg")) return "image/svg+xml";
         if (path.endsWith(".png")) return "image/png";
+        if (path.endsWith(".wav")) return "audio/wav";
         return "application/octet-stream";
     }
 

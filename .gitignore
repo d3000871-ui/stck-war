@@ -5,3 +5,4 @@ export_presets.cfg
 *.apk
 *.aab
 *.idsig
+/work/

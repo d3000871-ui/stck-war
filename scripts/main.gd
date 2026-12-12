@@ -12,7 +12,7 @@ const WHITE := Color("#f4f6f8")
 const RED := Color("#ec6d68")
 const GREEN := Color("#7bdaa2")
 
-var state := "loading"
+var state := "menu"
 var gold := 650
 var crystals := 35
 var unlocked_level := 1
@@ -22,6 +22,8 @@ var secret_unlocked := false
 var promo_redeemed := false
 var infinite_gold := false
 var loading_time := 0.0
+var music_on := true
+var music_player: AudioStreamPlayer
 var upgrades := {"blade": 0, "fort": 0, "income": 0}
 var selected_level := 1
 var battle_gold := 520.0
@@ -53,6 +55,14 @@ const LEVELS := [
 
 func _ready() -> void:
 	_load_progress()
+	music_player = AudioStreamPlayer.new()
+	music_player.name = "BackgroundMusic"
+	music_player.stream = load("res://assets/war_theme.wav")
+	music_player.volume_db = -15.0
+	music_player.finished.connect(_on_music_finished)
+	add_child(music_player)
+	if music_on:
+		music_player.play()
 	promo_input = LineEdit.new()
 	promo_input.name = "PromoInput"
 	promo_input.placeholder_text = "PROMO KODNI KIRITING"
@@ -79,10 +89,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if state == "loading":
-		loading_time += delta
-		if loading_time >= 1.25:
-			state = "menu"
+	loading_time = minf(1.25, loading_time + delta)
 	if toast_time > 0.0:
 		toast_time -= delta
 	if state == "battle" and not paused:
@@ -105,23 +112,22 @@ func _draw() -> void:
 			_draw_battle()
 		"result":
 			_draw_result()
+	if state != "loading":
+		_button("MUSIQA: YOQILGAN" if music_on else "MUSIQA: O'CHIQ", 430, 42, 150, 48, Color("#20354a"), ICE, 12)
+		if loading_time < 1.25:
+			_draw_loading()
 	if toast_time > 0.0:
 		_panel(375, 30, 530, 54, Color("#172436"))
 		_label(toast, 640, 65, 18, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _draw_loading() -> void:
-	_panel(410, 214, 460, 286, Color("#172436"))
-	_panel(506, 242, 268, 120, Color("#101a28"))
-	var center := Vector2(640, 301)
-	draw_circle(center, 42, Color("#25384d"))
-	draw_arc(center, 49, loading_time * 4.0, loading_time * 4.0 + 4.25, 44, GOLD, 5)
-	draw_line(center + Vector2(-13, 14), center + Vector2(13, -22), ICE, 5)
-	draw_line(center + Vector2(-21, -8), center + Vector2(20, -8), ICE, 3)
-	_label("O'YIN YUKLANMOQDA", 640, 407, 22, WHITE, HORIZONTAL_ALIGNMENT_CENTER)
-	_label("Qo'shin saf tortmoqda...", 640, 435, 14, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	_panel(500, 458, 280, 8, Color("#0e1723"))
-	_panel(500, 458, 280.0 * clampf(loading_time / 1.25, 0.0, 1.0), 8, ICE)
+	_panel(470, 108, 340, 56, Color("#172436"))
+	var center := Vector2(500, 136)
+	draw_arc(center, 13, loading_time * 5.0, loading_time * 5.0 + 4.5, 24, GOLD, 3)
+	_label("O'YIN YUKLANMOQDA", 525, 137, 13, WHITE)
+	_panel(487, 151, 306, 4, Color("#0e1723"))
+	_panel(487, 151, 306.0 * clampf(loading_time / 1.25, 0.0, 1.0), 4, ICE)
 
 
 func _draw_backdrop() -> void:
@@ -492,10 +498,10 @@ func _input(event: InputEvent) -> void:
 	var position := Vector2.ZERO
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
 		pressed = true
-		position = event.position
+		position = get_global_transform_with_canvas().affine_inverse() * event.position
 	elif event is InputEventScreenTouch and event.pressed:
 		pressed = true
-		position = event.position
+		position = get_global_transform_with_canvas().affine_inverse() * event.position
 	if pressed:
 		_handle_tap(position)
 
@@ -503,6 +509,9 @@ func _input(event: InputEvent) -> void:
 func _handle_tap(point: Vector2) -> void:
 	var x := point.x
 	var y := point.y
+	if _inside(x, y, 430, 42, 150, 48):
+		_toggle_music()
+		return
 	if state == "menu":
 		if _inside(x, y, 465, 354, 350, 66):
 			state = "map"
@@ -572,6 +581,21 @@ func _handle_tap(point: Vector2) -> void:
 
 func _inside(px: float, py: float, x: float, y: float, width: float, height: float) -> bool:
 	return px >= x and px <= x + width and py >= y and py <= y + height
+
+
+func _toggle_music() -> void:
+	music_on = not music_on
+	if music_on:
+		music_player.play()
+	else:
+		music_player.stop()
+	_save_progress()
+	queue_redraw()
+
+
+func _on_music_finished() -> void:
+	if music_on and is_instance_valid(music_player):
+		music_player.play()
 
 
 func _start_battle() -> void:
@@ -781,6 +805,7 @@ func _load_progress() -> void:
 	unlocked_level = int(parsed.get("unlocked_level", unlocked_level))
 	wins = int(parsed.get("wins", wins))
 	secret_unlocked = bool(parsed.get("secret_unlocked", secret_unlocked))
+	music_on = bool(parsed.get("music_on", music_on))
 	promo_redeemed = bool(parsed.get("promo_redeemed", promo_redeemed))
 	player_level = int(parsed.get("player_level", player_level))
 	infinite_gold = bool(parsed.get("infinite_gold", infinite_gold))
@@ -808,6 +833,7 @@ func _save_progress() -> void:
 		"secret_unlocked": secret_unlocked,
 		"promo_redeemed": promo_redeemed,
 		"infinite_gold": infinite_gold,
+		"music_on": music_on,
 		"upgrades": upgrades
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)

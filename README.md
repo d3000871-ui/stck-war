@@ -14,6 +14,9 @@ Repo ildizidagi index.html — brauzerda ishlaydigan o'yin sahifasi. Vercel loyi
 4. Qilichboz, kamonchi va bahodirlarni maydonga chiqaring. Qal'ani mustahkamlash yoki qo'shinga tezlik berish buyruqlaridan foydalaning.
 5. Jangda oltin va kristall to'plab, do'kondan kuchaytirishlar xarid qiling.
 6. Do'kondagi promo-kod maydoniga **Diyorbek** deb yozing. Kod istalgancha ishlaydi: har safar darajani 10 taga oshiradi, mukofot beradi, barcha bosqichlar va maxfiy maydonni ochadi, oltinni cheksiz qiladi.
+7. Yuqoridagi musiqa tugmasini bosib, jang ohangini yoqing yoki o'chiring. Telefonda birinchi tegishda musiqa boshlanadi.
+
+Kampaniya tugmasi, yuqori menyu va bosqich kartalari bir xil boshqaruvdan ishlaydi. Yuklanish animatsiyasi menyu bosishlariga xalaqit bermaydi.
 
 ## Kampaniya va saqlash
 

@@ -39,7 +39,9 @@ if (Test-Path $resolvedBuildRoot) { Remove-Item -LiteralPath $resolvedBuildRoot 
 $classesDir = Join-Path $resolvedBuildRoot 'classes'
 $dexDir = Join-Path $resolvedBuildRoot 'dex'
 $generatedDir = Join-Path $resolvedBuildRoot 'generated'
-New-Item -ItemType Directory -Force -Path $classesDir, $dexDir, $generatedDir | Out-Null
+$stagedAssets = Join-Path $resolvedBuildRoot 'aapt-assets'
+New-Item -ItemType Directory -Force -Path $classesDir, $dexDir, $generatedDir, $stagedAssets | Out-Null
+Copy-Item -LiteralPath (Join-Path $assets 'index.html') -Destination (Join-Path $stagedAssets 'index.html') -Force
 
 & $javac --release 17 -classpath $platformJar -d $classesDir $source
 if ($LASTEXITCODE -ne 0) { throw 'Java manba fayli kompilyatsiyadan o‘tmadi.' }
@@ -49,7 +51,7 @@ $packagedManifest = Join-Path $resolvedBuildRoot 'AndroidManifest.xml'
 $manifestText = [System.IO.File]::ReadAllText($manifest)
 $manifestText = $manifestText.Replace('<manifest xmlns:android="http://schemas.android.com/apk/res/android">', '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="uz.diyorbek.stickwar">')
 [System.IO.File]::WriteAllText($packagedManifest, $manifestText, [System.Text.UTF8Encoding]::new($false))
-& $aapt2 link --manifest $packagedManifest -A $assets -I $platformJar --min-sdk-version 23 --target-sdk-version 35 --version-code 1 --version-name 1.0 --java $generatedDir -o $unsignedApk
+& $aapt2 link --manifest $packagedManifest -A $stagedAssets -I $platformJar --min-sdk-version 23 --target-sdk-version 35 --version-code 1 --version-name 1.0 --java $generatedDir -o $unsignedApk
 if ($LASTEXITCODE -ne 0) { throw 'Android resurslarini APKga yig‘ib bo‘lmadi.' }
 
 $classFiles = @(Get-ChildItem -LiteralPath $classesDir -Filter '*.class' -Recurse | ForEach-Object { $_.FullName.Substring($resolvedBuildRoot.Length + 1) })
@@ -64,6 +66,8 @@ try {
 if ($d8ExitCode -ne 0) { throw 'Android DEX fayli yaratilmagan.' }
 & $jar uf $unsignedApk -C $dexDir classes.dex
 if ($LASTEXITCODE -ne 0) { throw 'DEX faylini APKga qo‘shib bo‘lmadi.' }
+& $jar uf $unsignedApk -C $assets 'assets/war_theme.wav'
+if ($LASTEXITCODE -ne 0) { throw 'Musiqani APKga qo‘shib bo‘lmadi.' }
 
 $signingDir = Join-Path $projectRoot '.debug-signing'
 $keystore = Join-Path $signingDir 'debug.keystore'
